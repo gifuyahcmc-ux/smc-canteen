@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>食堂管理 / Quản lý suất ăn</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #22263a;
+  --border: #2e3354;
+  --accent: #4f8ef7;
+  --accent2: #f7a24f;
+  --green: #3ecf8e;
+  --red: #f75f5f;
+  --text: #e8eaf0;
+  --text2: #8b91a8;
+  --chay: #3ecf8e;
+  --com: #a78bfa;
+  --nuoc: #38bdf8;
+  --banh: #fb923c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* HEADER */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-title h1 { font-size: 15px; font-weight: 700; }
+.header-title span { font-size: 11px; color: var(--text2); }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.date-chip {
+  font-size: 12px; color: var(--text2);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 10px;
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* NAV */
+.nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar { display: none; }
+.nav-tab {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  font-size: 13px; font-weight: 600;
+  color: var(--text2);
+  border-bottom: 3px solid transparent;
+  cursor: pointer; white-space: nowrap;
+  transition: all 0.2s;
+}
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-tab .sub { font-size: 10px; font-weight: 400; display: block; }
+
+/* MAIN */
+main { padding: 16px; max-width: 900px; margin: 0 auto; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* SECTION HEADER */
+.section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.section-header h2 { font-size: 17px; font-weight: 700; }
+.badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+.status-pred { background: rgba(139,145,168,0.2); color: var(--text2); }
+.status-conf { background: rgba(62,207,142,0.15); color: var(--green); border: 1px solid rgba(62,207,142,0.3); }
+
+/* LEGEND */
+.legend {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 14px; padding: 8px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  font-size: 12px;
+}
+.legend-item { display: flex; align-items: center; gap: 5px; color: var(--text2); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* DIVIDER LABEL */
+.divider-label { display: flex; align-items: center; gap: 10px; margin: 20px 0 12px; }
+.divider-label span { font-size: 12px; font-weight: 700; color: var(--text2); white-space: nowrap; letter-spacing: 0.05em; }
+.divider-label::before, .divider-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* MEAL BLOCK */
+.meal-block {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin-bottom: 12px;
+}
+.meal-block-header {
+  padding: 11px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.meal-block-header.ca1-bg { background: rgba(79,142,247,0.08); }
+.meal-block-header.ca2-bg { background: rgba(247,162,79,0.08); }
+.meal-block-title { font-size: 13px; font-weight: 700; }
+.meal-block-title .vn { font-size: 10px; color: var(--text2); display: block; }
+
+/* TOTAL ROW */
+.total-row {
+  padding: 9px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.total-row:last-child { border-bottom: none; }
+.total-label { font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 7px; }
+.type-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.total-value { font-size: 24px; font-weight: 800; }
+.total-value span { font-size: 11px; font-weight: 400; color: var(--text2); margin-left: 3px; }
+.chay-c { color: var(--chay); } .com-c { color: var(--com); }
+.nuoc-c { color: var(--nuoc); } .banh-c { color: var(--banh); }
+
+/* BREAKDOWN */
+.breakdown { padding: 10px 14px; }
+.breakdown-title { font-size: 10px; font-weight: 700; color: var(--text2); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 8px; }
+.breakdown-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 0; border-bottom: 1px solid rgba(46,51,84,0.4);
+}
+.breakdown-row:last-child { border-bottom: none; }
+.breakdown-dest { font-size: 12px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.dest-tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; font-weight: 600; }
+.dest-tag.local { background: rgba(62,207,142,0.15); color: var(--green); }
+.dest-tag.deliver { background: rgba(247,162,79,0.15); color: var(--accent2); }
+.breakdown-nums { display: flex; gap: 10px; }
+.breakdown-num { font-size: 13px; font-weight: 700; min-width: 30px; text-align: right; }
+.num-lbl { font-size: 9px; color: var(--text2); text-align: center; }
+
+/* DELIVERY */
+.delivery-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px; margin-bottom: 12px;
+}
+.delivery-title {
+  font-size: 13px; font-weight: 700; color: var(--accent2);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.delivery-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+}
+.delivery-row:last-child { border-bottom: none; }
+.delivery-dest { font-size: 13px; font-weight: 600; }
+.delivery-sub { font-size: 11px; color: var(--text2); }
+.delivery-counts { display: flex; gap: 14px; }
+.delivery-count .val { font-size: 18px; font-weight: 800; text-align: center; }
+.delivery-count .lbl { font-size: 10px; color: var(--text2); text-align: center; }
+
+/* ADMIN */
+.date-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px;
+}
+.date-bar label { font-size: 12px; color: var(--text2); }
+.date-input {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); padding: 5px 10px; font-size: 13px; outline: none;
+}
+.date-input:focus { border-color: var(--accent); }
+
+/* AI IMPORT */
+.ai-card {
+  background: var(--surface); border: 1px solid var(--accent);
+  border-radius: 10px; padding: 14px; margin-bottom: 18px;
+  box-shadow: 0 0 16px rgba(79,142,247,0.07);
+}
+.ai-card-header {
+  font-size: 14px; font-weight: 700; color: var(--accent);
+  margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+}
+.upload-area {
+  border: 2px dashed var(--border); border-radius: 8px;
+  padding: 24px 16px; text-align: center; cursor: pointer; transition: all 0.2s;
+}
+.upload-area:hover, .upload-area.drag-over { border-color: var(--accent); background: rgba(79,142,247,0.05); }
+.upload-icon { font-size: 28px; margin-bottom: 6px; }
+.upload-text { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.upload-sub { font-size: 11px; color: var(--text2); }
+.ai-status { font-size: 12px; padding: 7px 10px; border-radius: 6px; font-weight: 600; margin-top: 8px; }
+.ai-status.reading { background: rgba(79,142,247,0.12); color: var(--accent); }
+.ai-status.success { background: rgba(62,207,142,0.12); color: var(--green); }
+.ai-status.error { background: rgba(247,95,95,0.12); color: var(--red); }
+.ai-preview-wrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-top: 10px; }
+.ai-preview-img { max-width: 150px; border-radius: 6px; border: 1px solid var(--border); }
+.ai-result-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+.ai-result-table th { background: var(--surface2); padding: 5px 8px; text-align: left; color: var(--text2); }
+.ai-result-table td { padding: 4px 8px; border-bottom: 1px solid rgba(46,51,84,0.4); }
+
+/* ADMIN CARD */
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.admin-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.admin-card-header {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  font-size: 13px; font-weight: 700;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.admin-card-header .kitchen { font-size: 10px; color: var(--text2); font-weight: 400; }
+.admin-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.admin-meal-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+  padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 6px;
+}
+.admin-meal-label.ca1 { background: rgba(79,142,247,0.15); color: var(--ca1, #4f8ef7); }
+.admin-meal-label.ca2 { background: rgba(247,162,79,0.15); color: var(--ca2, #f7a24f); }
+.input-row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+.input-label { font-size: 11px; color: var(--text2); min-width: 75px; display: flex; align-items: center; gap: 4px; }
+.input-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.input-field {
+  flex: 1; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 5px; color: var(--text); padding: 6px 8px;
+  font-size: 14px; font-weight: 600; text-align: right; outline: none;
+  transition: border-color 0.2s;
+}
+.input-field:focus { border-color: var(--accent); }
+.input-unit { font-size: 10px; color: var(--text2); }
+
+/* BUTTONS */
+.btn {
+  padding: 8px 18px; border-radius: 7px; font-size: 13px;
+  font-weight: 700; cursor: pointer; border: none; transition: all 0.2s;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #3a7de8; }
+.btn-confirm { background: var(--green); color: #0f1117; }
+.btn-confirm:hover { background: #2db87a; }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--border); }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-icon { background: none; border: 1px solid var(--border); color: var(--text2); border-radius: 5px; padding: 3px 8px; cursor: pointer; font-size: 13px; }
+.btn-icon:hover { background: var(--surface2); }
+
+/* CONFIRM BAR */
+.confirm-bar {
+  background: var(--surface); border-top: 1px solid var(--border);
+  padding: 12px 16px; display: none;
+  align-items: center; justify-content: space-between;
+  position: sticky; bottom: 0; z-index: 50; flex-wrap: wrap; gap: 8px;
+}
+.confirm-info { font-size: 12px; color: var(--text2); }
+.confirm-info strong { color: var(--text); }
+.confirm-btns { display: flex; gap: 8px; }
+
+/* HISTORY */
+.history-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.history-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.history-table th { background: var(--surface2); padding: 9px 12px; text-align: left; color: var(--text2); font-weight: 600; border-bottom: 1px solid var(--border); }
+.history-table td { padding: 9px 12px; border-bottom: 1px solid rgba(46,51,84,0.4); }
+.history-table tr:hover td { background: var(--surface2); cursor: pointer; }
+
+/* LOADING OVERLAY */
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(15,17,23,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; display: none;
+}
+.loading-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 28px 36px; text-align: center;
+}
+.spinner {
+  width: 36px; height: 36px; border: 3px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin 0.8s linear infinite; margin: 0 auto 12px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 600px) {
+  main { padding: 10px; }
+  .admin-grid { grid-template-columns: 1fr; }
+  .total-value { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <h1>🏭 食堂管理 / Quản lý suất ăn</h1>
+    <span id="headerSub">工場食堂システム</span>
+  </div>
+  <div class="header-right">
+    <div class="status-dot" id="sync-dot" title="同期状態"></div>
+    <div class="date-chip" id="headerDate"></div>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="nav-tab active" onclick="showPage('kitchen-f2')" id="tab-kitchen-f2">厨房F2<span class="sub">Bếp F2</span></div>
+  <div class="nav-tab" onclick="showPage('kitchen-f5')" id="tab-kitchen-f5">厨房F5<span class="sub">Bếp F5</span></div>
+  <div class="nav-tab" onclick="showPage('kitchen-f6')" id="tab-kitchen-f6">厨房F6<span class="sub">Bếp F6</span></div>
+  <div class="nav-tab" onclick="showPage('admin')" id="tab-admin">⚙️ 入力<span class="sub">Nhập liệu</span></div>
+  <div class="nav-tab" onclick="showPage('history')" id="tab-history">📋 履歴<span class="sub">Lịch sử</span></div>
+</nav>
+
+<main>
+
+<!-- KITCHEN F2 -->
+<div class="page active" id="page-kitchen-f2">
+  <div class="section-header">
+    <h2>🍳 厨房 F2 / Bếp F2</h2>
+    <span id="f2-status-badge" class="badge status-pred"></span>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--chay)"></div>Chay 精進</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--com)"></div>Cơm ご飯</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--nuoc)"></div>Nước 麺</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--banh)"></div>Bánh sữa パン</div>
+  </div>
+  <div class="divider-label"><span>🌞 CA1 昼食 / Bữa trưa</span></div>
+  <div id="f2-ca1-grid"></div>
+  <div class="divider-label"><span>🌙 CA2 夜食 / Bữa tối</span></div>
+  <div id="f2-ca2-grid"></div>
+  <div class="divider-label"><span>🚚 配達 / Giao hàng</span></div>
+  <div id="f2-delivery"></div>
+</div>
+
+<!-- KITCHEN F5 -->
+<div class="page" id="page-kitchen-f5">
+  <div class="section-header">
+    <h2>🍳 厨房 F5 / Bếp F5</h2>
+    <span id="f5-status-badge" class="badge status-pred"></span>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--chay)"></div>Chay</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--com)"></div>Cơm</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--nuoc)"></div>Nước</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--banh)"></div>Bánh sữa</div>
+  </div>
+  <div class="divider-label"><span>🌞 CA1 昼食 / Bữa trưa</span></div>
+  <div id="f5-ca1-grid"></div>
+  <div class="divider-label"><span>🌙 CA2 夜食 / Bữa tối</span></div>
+  <div id="f5-ca2-grid"></div>
+  <div class="divider-label"><span>🚚 配達 / Giao hàng</span></div>
+  <div id="f5-delivery"></div>
+</div>
+
+<!-- KITCHEN F6 -->
+<div class="page" id="page-kitchen-f6">
+  <div class="section-header">
+    <h2>🍳 厨房 F6 / Bếp F6</h2>
+    <span id="f6-status-badge" class="badge status-pred"></span>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--chay)"></div>Chay</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--com)"></div>Cơm</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--nuoc)"></div>Nước</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--banh)"></div>Bánh sữa</div>
+  </div>
+  <div class="divider-label"><span>🌞 CA1 昼食 / Bữa trưa</span></div>
+  <div id="f6-ca1-grid"></div>
+  <div class="divider-label"><span>🌙 CA2 夜食 / Bữa tối</span></div>
+  <div id="f6-ca2-grid"></div>
+  <div class="divider-label"><span>🚚 配達 / Giao hàng</span></div>
+  <div id="f6-delivery"></div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="section-header">
+    <h2>⚙️ 管理者入力 / Nhập số liệu</h2>
+  </div>
+
+  <div class="date-bar">
+    <label>📅</label>
+    <input type="date" class="date-input" id="admin-date">
+    <button class="btn btn-secondary btn-sm" onclick="loadAdminData()">読込 / Tải</button>
+    <span id="admin-current-status" class="badge status-pred">未入力</span>
+  </div>
+
+  <!-- AI IMPORT -->
+  <div class="ai-card">
+    <div class="ai-card-header">
+      <span>🤖 AI画像読み取り / Đọc ảnh tự động</span>
+    </div>
+    <div class="upload-area" id="upload-area"
+      onclick="document.getElementById('img-upload').click()"
+      ondragover="event.preventDefault();this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')"
+      ondrop="handleDrop(event)">
+      <div class="upload-icon">📸</div>
+      <div class="upload-text">画像をここにドロップ / Kéo thả ảnh vào đây</div>
+      <div class="upload-sub">最大8枚同時OK（複数日・ca1・ca2混在可） / Tối đa 8 ảnh cùng lúc</div>
+    </div>
+    <input type="file" id="img-upload" accept="image/*" multiple style="display:none" onchange="handleImageUpload(event)">
+
+    <!-- PROGRESS -->
+    <div id="ai-progress" style="display:none; margin-top:12px;">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">
+        <span id="ai-progress-text">読み取り中... / Đang đọc...</span>
+      </div>
+      <div style="background:var(--surface2);border-radius:4px;height:6px;overflow:hidden;">
+        <div id="ai-progress-bar" style="height:100%;background:var(--accent);width:0%;transition:width 0.3s;"></div>
+      </div>
+      <!-- 各画像の結果リスト -->
+      <div id="ai-results-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
+      <!-- まとめて反映ボタン -->
+      <div id="ai-apply-bar" style="display:none;margin-top:12px;display:none;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-confirm btn-sm" onclick="applyAllAiResults()">✅ 全部を入力欄に反映 / Áp dụng tất cả</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetAiImport()">✕ キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-grid" id="admin-grid"></div>
+  <div style="height:90px"></div>
+</div>
+
+<!-- HISTORY -->
+<div class="page" id="page-history">
+  <div class="section-header"><h2>📋 履歴 / Lịch sử</h2></div>
+  <div class="history-wrap">
+    <table class="history-table">
+      <thead><tr>
+        <th>日付 / Ngày</th>
+        <th>状態 / Trạng thái</th>
+        <th>更新 / Cập nhật</th>
+        <th>操作</th>
+      </tr></thead>
+      <tbody id="history-body"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<!-- CONFIRM BAR -->
+<div class="confirm-bar" id="confirm-bar">
+  <div class="confirm-info">
+    <strong id="confirm-bar-date"></strong>
+    <span id="confirm-bar-status" style="margin-left:6px;"></span>
+  </div>
+  <div class="confirm-btns">
+    <button class="btn btn-secondary btn-sm" onclick="saveData('predicted')">📝 予測保存</button>
+    <button class="btn btn-confirm btn-sm" onclick="saveData('confirmed')">✅ 確定入力</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div id="loading-msg" style="font-size:14px;color:var(--text2);">保存中... / Đang lưu...</div>
+  </div>
+</div>
+
+<script>
+// ===================== CONFIG =====================
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyPtCltDy8UBFCWCBHYGDpQuCj-u-Lp0hoHeE5RzSyIh7QOl6Y-3EM-1scBQBch8gcX0A/exec';
+
+// ===================== DATA MAP =====================
+const LOCATIONS = {
+  f2:  { ja:'F2食堂',   vn:'Căng tin F2'  },
+  f5:  { ja:'F5食堂',   vn:'Căng tin F5'  },
+  f6:  { ja:'F6食堂',   vn:'Căng tin F6'  },
+  f10: { ja:'F10食堂',  vn:'Căng tin F10' },
+  f8:  { ja:'F8食堂',   vn:'Căng tin F8'  },
+  f3:  { ja:'第三工場', vn:'Nhà máy 3'    },
+  f4:  { ja:'第四工場', vn:'Nhà máy 4'    },
+};
+const CA1_KITCHEN = { f2:'f2', f5:'f5', f6:'f6', f10:'f2', f8:'f6', f3:'f5', f4:'f5' };
+const CA2_KITCHEN = { f2:'f2', f5:'f2', f6:'f6', f10:'f2', f8:'f6', f3:'f2', f4:'f2' };
+
+function typeColor(t) {
+  return t==='chay'?'var(--chay)':t==='com'?'var(--com)':t==='nuoc'?'var(--nuoc)':'var(--banh)';
+}
+function typeClass(t) {
+  return t==='chay'?'chay-c':t==='com'?'com-c':t==='nuoc'?'nuoc-c':'banh-c';
+}
+
+// ===================== STATE =====================
+let currentDate = new Date().toISOString().split('T')[0];
+let currentData = { status:'none', values:{} };
+let aiParsedData = null;
+let pendingChanges = false;
+
+// ===================== API =====================
+async function apiGet(params) {
+  const url = GAS_URL + '?' + new URLSearchParams(params);
+  const res = await fetch(url);
+  return res.json();
+}
+async function apiPost(body) {
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+function val(loc, ca, type) {
+  return (currentData.values[loc]?.[ca]?.[type]) || 0;
+}
+
+// ===================== KITCHEN =====================
+function renderKitchen(kitchen) {
+  const sb = document.getElementById(`${kitchen}-status-badge`);
+  if (sb) {
+    sb.textContent = currentData.status === 'confirmed' ? '✅ 確定済 / Đã xác nhận'
+      : currentData.status === 'predicted' ? '📝 予測値 / Dự báo' : '— 未入力';
+    sb.className = 'badge ' + (currentData.status === 'confirmed' ? 'status-conf' : 'status-pred');
+  }
+  renderKitchenMeal(kitchen, 'ca1');
+  renderKitchenMeal(kitchen, 'ca2');
+  renderDelivery(kitchen);
+}
+
+function renderKitchenMeal(kitchen, ca) {
+  const el = document.getElementById(`${kitchen}-${ca}-grid`);
+  if (!el) return;
+  const kitchenMap = ca === 'ca1' ? CA1_KITCHEN : CA2_KITCHEN;
+  const locs = Object.entries(kitchenMap).filter(([l,k])=>k===kitchen).map(([l])=>l);
+  const types = ca === 'ca1' ? ['chay','com','nuoc'] : ['banh','com','nuoc'];
+  const tLabel = { chay:'Chay', com:'Cơm', nuoc:'Nước', banh:'Bánh sữa' };
+
+  if (!locs.length) { el.innerHTML=''; return; }
+
+  // Totals
+  const totals = {};
+  types.forEach(t => { totals[t] = locs.reduce((s,l)=>s+val(l,ca,t),0); });
+
+  const caClass = ca==='ca1'?'ca1-bg':'ca2-bg';
+  let html = `<div class="meal-block">
+    <div class="meal-block-header ${caClass}">
+      <div class="meal-block-title">📊 調理合計 / Tổng nấu<span class="vn">厨房${kitchen.toUpperCase()} / Bếp ${kitchen.toUpperCase()}</span></div>
+    </div>`;
+  types.forEach(t=>{
+    html+=`<div class="total-row">
+      <div class="total-label"><span class="type-dot" style="background:${typeColor(t)}"></span>${tLabel[t]}</div>
+      <div class="total-value ${typeClass(t)}">${totals[t]}<span>suất</span></div>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // Breakdown
+  html+=`<div class="meal-block">
+    <div class="meal-block-header ${caClass}">
+      <div class="meal-block-title">📋 行き先別 / Theo điểm đến<span class="vn">どこに何食 / Giao bao nhiêu</span></div>
+    </div><div class="breakdown">
+    <div class="breakdown-title">配膳先 / Điểm phân phát</div>`;
+  locs.forEach(loc=>{
+    const isLocal = ca==='ca1' ? loc===kitchen : (kitchen==='f2' ? ['f2','f5'].includes(loc) : loc===kitchen);
+    const tag = isLocal ? '<span class="dest-tag local">自炊/Tại bếp</span>' : '<span class="dest-tag deliver">配達/Giao</span>';
+    html+=`<div class="breakdown-row">
+      <div class="breakdown-dest">${LOCATIONS[loc].ja} <span style="font-size:10px;color:var(--text2)">${LOCATIONS[loc].vn}</span>${tag}</div>
+      <div class="breakdown-nums">
+        ${types.map(t=>`<div style="text-align:center">
+          <div class="breakdown-num ${typeClass(t)}">${val(loc,ca,t)}</div>
+          <div class="num-lbl">${tLabel[t]}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  });
+  html+=`</div></div>`;
+  el.innerHTML = html;
+}
+
+function renderDelivery(kitchen) {
+  const el = document.getElementById(`${kitchen}-delivery`);
+  if (!el) return;
+  const deliveries = [];
+  const tLabel = { chay:'Chay', com:'Cơm', nuoc:'Nước', banh:'Bánh' };
+
+  // CA1
+  Object.entries(CA1_KITCHEN).forEach(([loc,k])=>{
+    if(k!==kitchen) return;
+    if(loc===kitchen) return;
+    const types=['chay','com','nuoc'];
+    const counts=types.map(t=>val(loc,'ca1',t));
+    if(counts.some(c=>c>0)) deliveries.push({ca:'CA1 昼食/Bữa trưa',loc,counts,types});
+  });
+  // CA2
+  Object.entries(CA2_KITCHEN).forEach(([loc,k])=>{
+    if(k!==kitchen) return;
+    const isLocal = kitchen==='f2' ? ['f2','f5'].includes(loc) : loc===kitchen;
+    if(isLocal) return;
+    const types=['banh','com','nuoc'];
+    const counts=types.map(t=>val(loc,'ca2',t));
+    if(counts.some(c=>c>0)) deliveries.push({ca:'CA2 夜食/Bữa tối',loc,counts,types});
+  });
+
+  if(!deliveries.length){
+    el.innerHTML=`<div class="delivery-card"><div class="delivery-title" style="color:var(--text2)">配達なし / Không có giao hàng</div></div>`;
+    return;
+  }
+  const grouped={};
+  deliveries.forEach(d=>{ if(!grouped[d.ca]) grouped[d.ca]=[]; grouped[d.ca].push(d); });
+  let html='';
+  Object.entries(grouped).forEach(([ca,items])=>{
+    html+=`<div class="delivery-card"><div class="delivery-title">🚚 ${ca}</div>`;
+    items.forEach(item=>{
+      html+=`<div class="delivery-row">
+        <div><div class="delivery-dest">${LOCATIONS[item.loc].ja}</div><div class="delivery-sub">${LOCATIONS[item.loc].vn}</div></div>
+        <div class="delivery-counts">
+          ${item.types.map((t,i)=>`<div class="delivery-count">
+            <div class="val ${typeClass(t)}">${item.counts[i]}</div>
+            <div class="lbl">${tLabel[t]}</div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+  el.innerHTML=html;
+}
+
+// ===================== ADMIN =====================
+function renderAdmin() {
+  const locOrder = ['f2','f5','f10','f6','f8','f3','f4'];
+  const locLabel = { f2:'F2食堂', f5:'F5食堂', f10:'F10食堂', f6:'F6食堂', f8:'F8食堂', f3:'第三工場', f4:'第四工場' };
+  const tLabel = { chay:'Chay 精進', com:'Cơm ご飯', nuoc:'Nước 麺', banh:'Bánh sữa パン' };
+
+  let html='';
+  locOrder.forEach(loc=>{
+    html+=`<div class="admin-card">
+      <div class="admin-card-header">
+        <span>${locLabel[loc]}</span>
+        <span class="kitchen">ca1:${CA1_KITCHEN[loc].toUpperCase()} / ca2:${CA2_KITCHEN[loc].toUpperCase()}</span>
+      </div>
+      <div class="admin-body">
+        <div>
+          <div class="admin-meal-label ca1">🌞 CA1 昼食 / Bữa trưa</div>
+          ${['chay','com','nuoc'].map(t=>`
+          <div class="input-row">
+            <div class="input-label"><span class="input-dot" style="background:${typeColor(t)}"></span>${tLabel[t]}</div>
+            <input class="input-field" type="number" min="0" placeholder="0"
+              id="inp-${loc}-ca1-${t}" value="${val(loc,'ca1',t)||''}"
+              oninput="onInputChange()">
+            <span class="input-unit">suất</span>
+          </div>`).join('')}
+        </div>
+        <div>
+          <div class="admin-meal-label ca2">🌙 CA2 夜食 / Bữa tối</div>
+          ${['banh','com','nuoc'].map(t=>`
+          <div class="input-row">
+            <div class="input-label"><span class="input-dot" style="background:${typeColor(t)}"></span>${tLabel[t]}</div>
+            <input class="input-field" type="number" min="0" placeholder="0"
+              id="inp-${loc}-ca2-${t}" value="${val(loc,'ca2',t)||''}"
+              oninput="onInputChange()">
+            <span class="input-unit">suất</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('admin-grid').innerHTML = html;
+
+  const sb = document.getElementById('admin-current-status');
+  sb.textContent = currentData.status==='confirmed' ? '✅ 確定済' : currentData.status==='predicted' ? '📝 予測値' : '未入力';
+  sb.className = 'badge ' + (currentData.status==='confirmed' ? 'status-conf' : 'status-pred');
+}
+
+function onInputChange() {
+  pendingChanges = true;
+  const bar = document.getElementById('confirm-bar');
+  bar.style.display = 'flex';
+  document.getElementById('confirm-bar-date').textContent = currentDate;
+}
+
+function collectValues() {
+  const locOrder = ['f2','f5','f10','f6','f8','f3','f4'];
+  const values = {};
+  locOrder.forEach(loc=>{
+    values[loc] = { ca1:{}, ca2:{} };
+    ['chay','com','nuoc'].forEach(t=>{
+      const el = document.getElementById(`inp-${loc}-ca1-${t}`);
+      values[loc].ca1[t] = el ? (parseInt(el.value)||0) : 0;
+    });
+    ['banh','com','nuoc'].forEach(t=>{
+      const el = document.getElementById(`inp-${loc}-ca2-${t}`);
+      values[loc].ca2[t] = el ? (parseInt(el.value)||0) : 0;
+    });
+  });
+  return values;
+}
+
+async function saveData(status) {
+  showLoading(status==='confirmed' ? '確定数を保存中... / Đang lưu số xác nhận...' : '予測数を保存中... / Đang lưu dự báo...');
+  const values = collectValues();
+  try {
+    const result = await apiPost({ action:'saveData', date:currentDate, status, values });
+    if(result.error) throw new Error(result.error);
+    currentData = { status, values };
+    pendingChanges = false;
+    document.getElementById('confirm-bar').style.display = 'none';
+    renderAdmin();
+    showToast(status==='confirmed' ? '✅ 確定保存しました / Đã lưu xác nhận' : '📝 予測保存しました / Đã lưu dự báo', status==='confirmed'?'conf':'');
+  } catch(e) {
+    showToast('❌ 保存エラー: ' + e.message, 'err');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function loadAdminData() {
+  const dateInput = document.getElementById('admin-date');
+  if(dateInput.value) currentDate = dateInput.value;
+  showLoading('読み込み中... / Đang tải...');
+  try {
+    const result = await apiGet({ action:'getData', date:currentDate });
+    currentData = { status: result.status||'none', values: result.values||{} };
+    pendingChanges = false;
+    renderAdmin();
+    document.getElementById('confirm-bar').style.display = 'none';
+  } catch(e) {
+    currentData = { status:'none', values:{} };
+    renderAdmin();
+  } finally {
+    hideLoading();
+  }
+}
+
+// ===================== AI IMAGE (複数枚対応) =====================
+let aiResults = []; // 全画像の読み取り結果を蓄積
+
+function handleDrop(event) {
+  event.preventDefault();
+  document.getElementById('upload-area').classList.remove('drag-over');
+  const files = [...event.dataTransfer.files].filter(f=>f.type.startsWith('image/'));
+  if(files.length) processImages(files);
+}
+function handleImageUpload(event) {
+  const files = [...event.target.files];
+  if(files.length) processImages(files);
+}
+
+async function processImages(files) {
+  const max = 8;
+  const targets = files.slice(0, max);
+  aiResults = [];
+
+  const progressDiv = document.getElementById('ai-progress');
+  const progressBar = document.getElementById('ai-progress-bar');
+  const progressText = document.getElementById('ai-progress-text');
+  const resultsList = document.getElementById('ai-results-list');
+  const applyBar = document.getElementById('ai-apply-bar');
+
+  progressDiv.style.display = 'block';
+  applyBar.style.display = 'none';
+  resultsList.innerHTML = '';
+
+  // 各画像のプレースホルダーを作成
+  targets.forEach((file, i) => {
+    resultsList.innerHTML += `
+      <div id="ai-item-${i}" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;gap:10px;align-items:flex-start;">
+        <img id="ai-thumb-${i}" style="width:60px;height:60px;object-fit:cover;border-radius:5px;border:1px solid var(--border);">
+        <div style="flex:1;">
+          <div id="ai-item-status-${i}" class="ai-status reading" style="margin-bottom:4px;">🔍 読み取り中... / Đang đọc...</div>
+          <div id="ai-item-result-${i}"></div>
+        </div>
+      </div>`;
+  });
+
+  // 並列処理（順番に）
+  for(let i = 0; i < targets.length; i++) {
+    const file = targets[i];
+    progressText.textContent = `${i+1} / ${targets.length} 枚処理中... / Đang xử lý...`;
+    progressBar.style.width = `${Math.round((i/targets.length)*100)}%`;
+
+    // サムネイル表示
+    const thumbSrc = await fileToBase64(file);
+    document.getElementById(`ai-thumb-${i}`).src = thumbSrc;
+
+    const statusEl = document.getElementById(`ai-item-status-${i}`);
+    const resultEl = document.getElementById(`ai-item-result-${i}`);
+
+    try {
+      const result = await apiPost({
+        action: 'readImage',
+        imageData: thumbSrc.split(',')[1],
+        mediaType: file.type
+      });
+      if(result.error) throw new Error(result.error);
+
+      const parsed = result.data;
+      aiResults.push(parsed);
+
+      const dateStr = parsed.date || '日付不明';
+      statusEl.className = 'ai-status success';
+      statusEl.textContent = `✅ ${parsed.ca.toUpperCase()} / ${dateStr} — ${parsed.data.length}食堂`;
+      resultEl.innerHTML = buildMiniTable(parsed);
+
+    } catch(e) {
+      statusEl.className = 'ai-status error';
+      statusEl.textContent = `❌ エラー: ${e.message}`;
+    }
+  }
+
+  progressBar.style.width = '100%';
+  progressText.textContent = `完了 / Hoàn thành — ${aiResults.length} / ${targets.length} 枚成功`;
+
+  if(aiResults.length > 0) {
+    applyBar.style.display = 'flex';
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = e => resolve(e.target.result);
+    r.readAsDataURL(file);
+  });
+}
+
+function buildMiniTable(parsed) {
+  const ca = parsed.ca;
+  const types = ca==='ca1' ? ['chay','com','nuoc'] : ['banh','com','nuoc'];
+  const tLabel = { chay:'C', com:'R', nuoc:'N', banh:'B' };
+  const locLabel = { f2:'F2', f5:'F5', f10:'F10', f6:'F6', f8:'F8', f3:'M3', f4:'M4' };
+  let html = `<table class="ai-result-table"><thead><tr>
+    <th>食堂</th>
+    ${types.map(t=>`<th style="color:${typeColor(t)}">${tLabel[t]}</th>`).join('')}
+  </tr></thead><tbody>`;
+  parsed.data.forEach(row=>{
+    html+=`<tr><td style="font-weight:700">${locLabel[row.loc]||row.loc}</td>
+      ${types.map(t=>`<td style="color:${typeColor(t)};font-weight:700">${row[t]??0}</td>`).join('')}
+    </tr>`;
+  });
+  html+='</tbody></table>';
+  return html;
+}
+
+function applyAllAiResults() {
+  if(!aiResults.length) return;
+
+  // 日付ごとにデータをまとめる
+  const byDate = {};
+  aiResults.forEach(parsed => {
+    // 日付を解析
+    let dateKey = currentDate;
+    if(parsed.date) {
+      const m = parsed.date.match(/(\d{1,2})[\/\-](\d{1,2})/);
+      if(m) {
+        const y = new Date().getFullYear();
+        dateKey = `${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+      }
+    }
+    if(!byDate[dateKey]) byDate[dateKey] = {};
+
+    const ca = parsed.ca;
+    const types = ca==='ca1' ? ['chay','com','nuoc'] : ['banh','com','nuoc'];
+    parsed.data.forEach(row => {
+      const loc = row.loc;
+      if(!byDate[dateKey][loc]) byDate[dateKey][loc] = {ca1:{},ca2:{}};
+      if(!byDate[dateKey][loc][ca]) byDate[dateKey][loc][ca] = {};
+      types.forEach(t => { if(row[t]!==undefined) byDate[dateKey][loc][ca][t] = row[t]; });
+    });
+  });
+
+  // 日付が1種類なら直接反映、複数なら最初の日付を使う
+  const dates = Object.keys(byDate).sort();
+  const targetDate = dates[0];
+  currentDate = targetDate;
+  document.getElementById('admin-date').value = targetDate;
+
+  if(!currentData.values) currentData.values = {};
+  const newVals = byDate[targetDate];
+  Object.entries(newVals).forEach(([loc, caData]) => {
+    if(!currentData.values[loc]) currentData.values[loc] = {ca1:{},ca2:{}};
+    ['ca1','ca2'].forEach(ca => {
+      if(caData[ca] && Object.keys(caData[ca]).length) {
+        currentData.values[loc][ca] = {...(currentData.values[loc][ca]||{}), ...caData[ca]};
+      }
+    });
+  });
+
+  const totalImgs = aiResults.length;
+  const totalDates = dates.length;
+
+  renderAdmin();
+  resetAiImport();
+  onInputChange();
+
+  if(totalDates > 1) {
+    showToast(`⚠️ ${totalDates}日分検出。${targetDate}のみ反映しました`, '');
+  } else {
+    showToast(`✅ ${totalImgs}枚のデータを反映しました / Đã áp dụng ${totalImgs} ảnh`, 'conf');
+  }
+}
+
+function resetAiImport() {
+  aiResults = [];
+  document.getElementById('ai-progress').style.display = 'none';
+  document.getElementById('ai-results-list').innerHTML = '';
+  document.getElementById('img-upload').value = '';
+}
+
+// ===================== HISTORY =====================
+async function renderHistory() {
+  const tbody = document.getElementById('history-body');
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text2);padding:24px;">読み込み中... / Đang tải...</td></tr>';
+  try {
+    const result = await apiGet({ action:'getHistory' });
+    if(!result.length) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text2);padding:24px;">データなし / Không có dữ liệu</td></tr>';
+      return;
+    }
+    tbody.innerHTML = result.map(row=>{
+      const st = row.status==='confirmed'
+        ? '<span class="badge status-conf">✅ 確定</span>'
+        : '<span class="badge status-pred">📝 予測</span>';
+      const upd = row.updated ? new Date(row.updated).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '-';
+      return `<tr onclick="loadDate('${row.date}')">
+        <td style="font-weight:700">${row.date}</td>
+        <td>${st}</td>
+        <td style="color:var(--text2);font-size:11px">${upd}</td>
+        <td><button class="btn btn-secondary btn-sm" onclick="loadDate('${row.date}');event.stopPropagation()">開く</button></td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--red);padding:24px;">エラー / Lỗi: ${e.message}</td></tr>`;
+  }
+}
+
+async function loadDate(date) {
+  currentDate = date;
+  document.getElementById('admin-date').value = date;
+  showLoading('読み込み中...');
+  try {
+    const result = await apiGet({ action:'getData', date });
+    currentData = { status: result.status||'none', values: result.values||{} };
+    showPage('kitchen-f2');
+  } catch(e) {
+    currentData = { status:'none', values:{} };
+    showPage('kitchen-f2');
+  } finally {
+    hideLoading();
+  }
+}
+
+// ===================== UI HELPERS =====================
+function showLoading(msg) {
+  document.getElementById('loading-msg').textContent = msg||'';
+  document.getElementById('loading-overlay').style.display = 'flex';
+}
+function hideLoading() {
+  document.getElementById('loading-overlay').style.display = 'none';
+}
+function showToast(msg, type) {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:80px;right:16px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;z-index:9999;transition:opacity 0.4s;
+    background:${type==='conf'?'var(--green)':type==='err'?'var(--red)':'#444'};
+    color:${type==='conf'?'#0f1117':'#fff'};`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),400); }, 2800);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+
+  if(name==='kitchen-f2') renderKitchen('f2');
+  else if(name==='kitchen-f5') renderKitchen('f5');
+  else if(name==='kitchen-f6') renderKitchen('f6');
+  else if(name==='admin') { renderAdmin(); document.getElementById('confirm-bar').style.display = pendingChanges?'flex':'none'; }
+  else if(name==='history') renderHistory();
+}
+
+// ===================== AUTO REFRESH =====================
+// Refresh kitchen views every 60 seconds
+setInterval(async ()=>{
+  if(!['kitchen-f2','kitchen-f5','kitchen-f6'].includes(document.querySelector('.page.active')?.id?.replace('page-',''))) return;
+  try {
+    const result = await apiGet({ action:'getData', date:currentDate });
+    currentData = { status: result.status||'none', values: result.values||{} };
+    const active = document.querySelector('.page.active')?.id?.replace('page-','');
+    if(active==='kitchen-f2') renderKitchen('f2');
+    else if(active==='kitchen-f5') renderKitchen('f5');
+    else if(active==='kitchen-f6') renderKitchen('f6');
+  } catch(e) {}
+}, 60000);
+
+// ===================== INIT =====================
+async function init() {
+  const now = new Date();
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('ja-JP',{month:'numeric',day:'numeric',weekday:'short'});
+  currentDate = now.toISOString().split('T')[0];
+  document.getElementById('admin-date').value = currentDate;
+
+  showLoading('データ読み込み中... / Đang tải dữ liệu...');
+  try {
+    const result = await apiGet({ action:'getData', date:currentDate });
+    currentData = { status: result.status||'none', values: result.values||{} };
+  } catch(e) {
+    currentData = { status:'none', values:{} };
+  } finally {
+    hideLoading();
+  }
+  renderKitchen('f2');
+}
+
+init();
+</script>
+</body>
+</html>
